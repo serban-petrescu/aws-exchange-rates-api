@@ -1,5 +1,4 @@
-import { parse } from 'fast-xml-parser';
-import fetch from 'node-fetch';
+import { XMLParser } from 'fast-xml-parser';
 import pino from 'pino';
 import { pinoLambdaDestination } from 'pino-lambda';
 
@@ -7,7 +6,8 @@ import { directRate, RateRepository } from './rate-repository';
 
 const logger = pino({}, pinoLambdaDestination());
 
-const BRN_URL = 'https://www.bnr.ro/nbrfxrates.xml';
+const BNR_BASE_URL = 'https://curs.bnr.ro/';
+const BNR_DAILY_URL = `${BNR_BASE_URL}nbrfxrates.xml`;
 
 type Cube = {
     date: string;
@@ -18,42 +18,63 @@ type Cube = {
 };
 
 type BnrResponse = {
-    DataSet: {
-        Body: BnrResponseBody;
+    DataSet?: {
+        Body?: BnrResponseBody;
     };
 };
 
 type BnrResponseBody = {
     OrigCurrency: string;
-    Cube: Cube | Cube[];
+    Cube: Cube[];
 };
 
-async function callBnr(): Promise<BnrResponseBody> {
+export type PollerEvent = {
+    url?: string;
+};
+
+const parser = new XMLParser({
+    parseTagValue: true,
+    textNodeName: 'value',
+    parseAttributeValue: true,
+    ignoreAttributes: false,
+    attributeNamePrefix: '',
+    removeNSPrefix: true,
+    isArray: (name) => name === 'Cube' || name === 'Rate',
+});
+
+function resolveUrl(event?: PollerEvent): string {
+    const url = event?.url ?? BNR_DAILY_URL;
+    // Invocation payloads are untrusted input; never let them point the poller at arbitrary hosts.
+    if (!url.startsWith(BNR_BASE_URL)) {
+        throw new Error(`Refusing to poll non-BNR URL: ${url}`);
+    }
+    return url;
+}
+
+async function callBnr(url: string): Promise<BnrResponseBody> {
     try {
-        const response = await (await fetch(BRN_URL)).text();
-        const parsed = parse(response, {
-            parseNodeValue: true,
-            textNodeName: 'value',
-            parseAttributeValue: true,
-            ignoreAttributes: false,
-            attributeNamePrefix: '',
-            ignoreNameSpace: true,
-        }) as BnrResponse;
-        logger.info('Successfully loaded rate data from BNR.');
-        return parsed.DataSet.Body;
-    } catch (e) {
-        logger.error('Unable to load rate data from BNR.', e);
-        throw e;
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`BNR responded with HTTP ${response.status}.`);
+        }
+        const body = (parser.parse(await response.text()) as BnrResponse).DataSet?.Body;
+        if (!body) {
+            throw new Error('BNR response is not a rates DataSet; the feed URL may have moved.');
+        }
+        logger.info(`Successfully loaded rate data from ${url}.`);
+        return body;
+    } catch (err) {
+        logger.error({ err }, `Unable to load rate data from ${url}.`);
+        throw err;
     }
 }
 
 const INTERESTING_CURRENCIES = ['USD', 'EUR'];
 
-export async function handler(): Promise<void> {
-    const bnr = await callBnr();
+export async function handler(event?: PollerEvent): Promise<void> {
+    const bnr = await callBnr(resolveUrl(event));
     const from = bnr.OrigCurrency;
-    const cubes = 'length' in bnr.Cube ? bnr.Cube : [bnr.Cube];
-    const rates = cubes.flatMap((cube) =>
+    const rates = bnr.Cube.flatMap((cube) =>
         cube.Rate.filter((rate) => INTERESTING_CURRENCIES.includes(rate.currency)).map((rate) =>
             directRate({ Date: cube.date, FromCurrency: from, ToCurrency: rate.currency, Rate: rate.value })
         )

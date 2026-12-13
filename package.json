@@ -1,39 +1,51 @@
 {
     "name": "rates",
     "version": "0.1.0",
+    "private": true,
+    "packageManager": "pnpm@10.32.1",
+    "engines": {
+        "node": ">=24"
+    },
     "bin": {
         "rates": "bin/rates.js"
     },
     "scripts": {
         "build": "tsc",
         "watch": "tsc -w",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "format": "prettier --write .",
         "cdk": "cdk"
     },
-    "devDependencies": {
-        "@types/aws-lambda": "8.10.85",
-        "@types/node": "10.17.27",
-        "@typescript-eslint/eslint-plugin": "5.47.1",
-        "@typescript-eslint/parser": "5.47.1",
-        "aws-cdk": "2.59.0",
-        "aws-sdk": "2.1022.0",
-        "esbuild": "0.13.12",
-        "eslint": "8.30.0",
-        "eslint-config-prettier": "8.5.0",
-        "eslint-plugin-editorconfig": "4.0.2",
-        "eslint-plugin-prettier": "4.2.1",
-        "eslint-plugin-simple-import-sort": "8.0.0",
-        "prettier": "2.8.1",
-        "ts-node": "9.0.0",
-        "typescript": "3.9.7"
-    },
     "dependencies": {
-        "aws-cdk-lib": "2.59.0",
-        "constructs": "10.0.0",
-        "fast-xml-parser": "3.21.1",
-        "lambda-api": "0.11.2",
-        "node-fetch": "^3.3.0",
-        "pino": "7.1.0",
-        "pino-lambda": "4.1.0",
-        "source-map-support": "0.5.16"
+        "@aws-sdk/client-dynamodb": "3.1189.0",
+        "@aws-sdk/lib-dynamodb": "3.1189.0",
+        "aws-cdk-lib": "2.279.0",
+        "constructs": "10.8.1",
+        "fast-xml-parser": "5.12.1",
+        "lambda-api": "1.5.1",
+        "pino": "10.4.0",
+        "pino-lambda": "4.4.1"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "@types/aws-lambda": "8.10.165",
+        "@types/node": "^24.19.5",
+        "aws-cdk": "2.1150.0",
+        "esbuild": "0.28.2",
+        "eslint": "10.17.0",
+        "eslint-config-prettier": "10.2.0",
+        "eslint-plugin-prettier": "5.5.7",
+        "eslint-plugin-simple-import-sort": "14.0.0",
+        "prettier": "3.10.2",
+        "tsx": "4.23.16",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "8.75.0"
+    },
+    "pnpm": {
+        "onlyBuiltDependencies": [
+            "esbuild"
+        ]
     }
 }

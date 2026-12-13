@@ -1,6 +1,7 @@
-import { DynamoDB } from 'aws-sdk';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { BatchWriteCommand, DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 
-const ddb = new DynamoDB.DocumentClient();
+const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 export class NotFoundError extends Error {}
 
@@ -38,8 +39,8 @@ export class RateRepository {
 
     public async saveDirectRates(rates: DirectRate[]): Promise<void> {
         for (let i = 0; i < rates.length; i += BATCH_WRITE_MAX_SIZE) {
-            const response = await ddb
-                .batchWrite({
+            const response = await ddb.send(
+                new BatchWriteCommand({
                     RequestItems: {
                         [this.table]: rates.slice(i, i + BATCH_WRITE_MAX_SIZE).map((rate) => ({
                             PutRequest: {
@@ -48,16 +49,17 @@ export class RateRepository {
                         })),
                     },
                 })
-                .promise();
-            if (response.UnprocessedItems?.[this.table]?.length) {
-                rates.push(...response.UnprocessedItems[this.table].map((item) => item.PutRequest?.Item as DirectRate));
+            );
+            const unprocessed = response.UnprocessedItems?.[this.table];
+            if (unprocessed?.length) {
+                rates.push(...unprocessed.map((item) => item.PutRequest?.Item as DirectRate));
             }
         }
     }
 
     private async get<T>(pk: string, sk: string, ...attributes: string[]): Promise<T> {
-        const result = await ddb
-            .get({
+        const result = await ddb.send(
+            new GetCommand({
                 TableName: this.table,
                 Key: {
                     Pk: pk,
@@ -65,7 +67,7 @@ export class RateRepository {
                 },
                 ProjectionExpression: attributes.length ? attributes.join(', ') : undefined,
             })
-            .promise();
+        );
         if (result.Item) {
             return result.Item as T;
         } else {

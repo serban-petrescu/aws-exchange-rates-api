@@ -15,14 +15,18 @@ jobs:
             id-token: write
             contents: read
         steps:
-            - uses: actions/checkout@v2
-            - uses: actions/setup-node@v1
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
               with:
-                  node-version: 16
+                  node-version: 24
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm typecheck
+            - run: pnpm lint
             - name: Credentials
-              uses: aws-actions/configure-aws-credentials@v1
+              uses: aws-actions/configure-aws-credentials@v4
               with:
                   aws-region: ${{env.AWS_REGION}}
                   role-to-assume: ${{secrets.AWS_ROLE}}
-            - run: npm ci
-            - run: npm run cdk -- deploy --require-approval never --outputs-file output.json
+            - run: pnpm cdk deploy --require-approval never --outputs-file output.json

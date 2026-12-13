@@ -1,3 +1,4 @@
+import type { Request, Response } from 'lambda-api';
 import api from 'lambda-api';
 import pino from 'pino';
 import { pinoLambdaDestination } from 'pino-lambda';
@@ -9,7 +10,7 @@ const repo = new RateRepository();
 
 const app = api();
 
-app.get('/dates/:date/rates', async function (request, response) {
+app.get('/dates/:date/rates', async function (request: Request, response: Response) {
     const { date = '' } = request.params;
     const { from = '', to = '' } = request.query;
     try {
@@ -17,13 +18,13 @@ app.get('/dates/:date/rates', async function (request, response) {
         response.type('text');
         response.send(rate + '');
         logger.info(`Read rate for ${date} from ${from} to ${to}.`);
-    } catch (e) {
-        if (e instanceof NotFoundError) {
+    } catch (err) {
+        if (err instanceof NotFoundError) {
             response.sendStatus(404);
             logger.info(`Did not find rate for ${date} from ${from} to ${to}.`);
         } else {
             response.sendStatus(500);
-            logger.info(`Unable to read rate for ${date} from ${from} to ${to}.`, e);
+            logger.error({ err }, `Unable to read rate for ${date} from ${from} to ${to}.`);
         }
     }
 });

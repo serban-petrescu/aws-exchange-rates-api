@@ -1,6 +1,7 @@
 import { Duration } from 'aws-cdk-lib';
 import { Rule, Schedule } from 'aws-cdk-lib/aws-events';
 import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
+import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 import { join } from 'path';
@@ -17,6 +18,7 @@ export class BnrRatePoller extends Construct {
 
         const poller = new NodejsFunction(this, 'Poller', {
             entry: join(__dirname, 'bnr-rate-poller.lambda.ts'),
+            runtime: Runtime.NODEJS_24_X,
             bundling: { metafile: true },
             timeout: Duration.seconds(30),
             environment: {

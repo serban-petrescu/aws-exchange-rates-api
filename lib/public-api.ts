@@ -1,5 +1,6 @@
 import type { IRestApi } from 'aws-cdk-lib/aws-apigateway';
 import { ApiKeySourceType, LambdaRestApi } from 'aws-cdk-lib/aws-apigateway';
+import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 import { join } from 'path';
@@ -18,6 +19,7 @@ export class PublicApi extends Construct {
 
         const backend = new NodejsFunction(this, 'Backend', {
             entry: join(__dirname, 'public-api.lambda.ts'),
+            runtime: Runtime.NODEJS_24_X,
             bundling: { metafile: true },
             environment: {
                 STORAGE_TABLE_NAME: props.storage.table.tableName,
