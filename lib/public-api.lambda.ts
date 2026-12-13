@@ -1,3 +1,4 @@
+import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
 import type { Request, Response } from 'lambda-api';
 import api from 'lambda-api';
 import pino from 'pino';
@@ -29,4 +30,5 @@ app.get('/dates/:date/rates', async function (request: Request, response: Respon
     }
 });
 
-export const handler = app.run.bind(app);
+// Node.js 24+ Lambda runtimes reject 3-arity (callback) handlers, so app.run must not be exported directly.
+export const handler = (event: APIGatewayProxyEvent, context: Context) => app.run(event, context);
